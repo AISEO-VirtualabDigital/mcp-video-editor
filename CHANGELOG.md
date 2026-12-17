@@ -3,6 +3,68 @@
 All notable changes to this project. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow semver.
 
+## [1.3.0] — 2026-12-18
+
+Blender becomes the third editor backend. Still **59 tools** — no new
+tools, every existing tool just gains `editor: "blender"` (and
+`render_project` gains `engine: "blender"`).
+
+### Added
+
+- **Blender adapter** (`src/adapters/blender.ts`, `src/adapters/blender-client.ts`).
+  `.blend` is a binary format with no safe external writer, so Blender
+  writes it: `save_project` serializes the normalized project to a
+  generated Python script and executes it in the live Blender instance
+  (Video Sequencer rebuild + `save_as_mainfile`). `open_project` dumps
+  the current VSE state (strips, channels, texts, modifiers) back into
+  the normalized shape. `create_project` resets resolution/fps, clears
+  the sequencer, and saves a new `.blend`.
+- **Live bridge** over the Blender MCP addon socket —
+  `BLENDER_HOST`/`BLENDER_PORT`, default `127.0.0.1:9876`, the same
+  addon the OpenCode `blender` MCP server talks to. Headless
+  (`blender -b`) cannot serve the bridge; the addon refuses background
+  mode. Rendering via the new engine spawns its own headless Blender.
+- **`blender` render engine** for `render_project`
+  (`src/render/backends.ts`): spawns
+  `blender -b <file>.blend -o <output> -a`; binary override
+  `MCP_VIDEO_BLENDER_BIN`. Output format, resolution and frame range
+  come from the `.blend`'s own settings. Refuses with
+  `engine-project-mismatch` when the open project is not a Blender one.
+- **Project storage**: `MCP_VIDEO_BLENDER_DIR`, default
+  `~/Videos/blender-projects/`, id = filename stem, prefix `blend_`.
+- **`docs/BLENDER.md`** — requirements, config, mapping table
+  (track→channel, clip→`new_movie`/`new_image`/`new_sound`, text→`TEXT`
+  effect strip, visible→mute, volume→strip volume), known limits.
+
+### Known limits (honest)
+
+- Write-back rebuilds the sequencer from scratch. Strip modifiers and
+  clip speed are read into `raw` but **not** re-applied on write.
+- Opening replaces the scene in the GUI; the current file is saved
+  first when it has a path, but unsaved work in a never-saved scene
+  would be lost.
+- `list_projects` reports duration `0` (reading it would mean opening
+  every file in the GUI).
+- `duplicate_project` copies the `.blend` binary as-is; the internal
+  scene name is unchanged.
+- Sub-frame timing rounds — Blender frames are integers, times convert
+  µs↔frames via scene fps.
+- The Blender path is smoke-covered by the existing 37 checks only
+  indirectly (no live Blender in CI); it has been exercised against a
+  running GUI but not under automated tests.
+- Sample renders live in `samples/` (see README "Sample output").
+
+### Changed
+
+- `EditorKind` is now `"capcut" | "opencut" | "blender"`; project tool
+  schemas take the third enum value everywhere it appears.
+- `facade.serializeProject` passes Blender's Python-script payload
+  through untouched (JSON-encoding it would turn it into a no-op
+  string literal), and `saveProjectSerialized` routes it to
+  `executeBlenderCode` instead of a file write, surfacing per-strip
+  failures as a partial-write error.
+- Version bumped to 1.3.0 (`package.json`, `src/server.ts`).
+
 ## [1.2.0] — 2026-10-29
 
 No new tools — the count stays at **59**, and CapCut/OpenCut remain the only

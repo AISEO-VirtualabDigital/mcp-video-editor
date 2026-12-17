@@ -19,18 +19,40 @@ import { bus } from "../notifications/events.js";
 import { executeWrite } from "../safety/dry-run.js";
 import { backupDirectory, backupFile, type BackupResult } from "../safety/backup.js";
 import { assertPathInside } from "../safety/path-guard.js";
-import { capcutDraftFolder, capcutDraftsRoot, opencutProjectPath, opencutProjectsRoot, exportRoot } from "../utils/paths.js";
+import { capcutDraftFolder, capcutDraftsRoot, opencutProjectPath, opencutProjectsRoot, blenderProjectPath, blenderProjectsRoot, exportRoot } from "../utils/paths.js";
+import type { EditorKind } from "../adapters/types.js";
+
+/** Resolve the on-disk project file path for an editor kind + id. */
+function projectPathFor(editor: EditorKind, id: string): string {
+  if (editor === "capcut") return `${capcutDraftFolder(id)}/draft_content.json`;
+  if (editor === "blender") return blenderProjectPath(id);
+  return opencutProjectPath(id);
+}
+
+/** Resolve the root directory confining an editor kind's projects. */
+function projectRootFor(editor: EditorKind): string {
+  if (editor === "capcut") return capcutDraftsRoot();
+  if (editor === "blender") return blenderProjectsRoot();
+  return opencutProjectsRoot();
+}
+
+/** Id prefix used when minting new project ids per editor kind. */
+function uidPrefixFor(editor: EditorKind): string {
+  if (editor === "capcut") return "draft_";
+  if (editor === "blender") return "blend_";
+  return "proj_";
+}
 import { listDir, readJson, writeJson, ensureDir, safeStat, withRetry } from "../utils/fs.js";
 import { uid } from "../utils/id.js";
 import fs from "node:fs/promises";
 
 const listProjectsSchema = z.object({
-  editor: z.enum(["capcut", "opencut"]).describe("Which editor's projects to list."),
+  editor: z.enum(["capcut", "opencut", "blender"]).describe("Which editor's projects to list."),
 });
 
 const createProjectSchema = z.object({
   name: z.string().min(1).describe("Display name for the new project."),
-  editor: z.enum(["capcut", "opencut"]).describe("Which editor to create the project for."),
+  editor: z.enum(["capcut", "opencut", "blender"]).describe("Which editor to create the project for."),
   width: z.number().int().positive().default(1920).describe("Canvas width in pixels."),
   height: z.number().int().positive().default(1080).describe("Canvas height in pixels."),
   fps: z.number().int().positive().default(30).describe("Frames per second."),
@@ -39,7 +61,7 @@ const createProjectSchema = z.object({
 
 const openProjectSchema = z.object({
   id: z.string().min(1).describe("Project/draft id."),
-  editor: z.enum(["capcut", "opencut"]).describe("Which editor the project belongs to."),
+  editor: z.enum(["capcut", "opencut", "blender"]).describe("Which editor the project belongs to."),
 });
 
 const closeProjectSchema = z.object({
@@ -53,14 +75,14 @@ const saveProjectSchema = z.object({
 
 const duplicateProjectSchema = z.object({
   id: z.string().min(1).describe("Source project id."),
-  editor: z.enum(["capcut", "opencut"]).describe("Which editor the source belongs to."),
+  editor: z.enum(["capcut", "opencut", "blender"]).describe("Which editor the source belongs to."),
   newName: z.string().min(1).describe("Name for the new project."),
   dryRun: z.boolean().default(true).describe("When true, no files are written."),
 });
 
 const deleteProjectSchema = z.object({
   id: z.string().min(1).describe("Project id to delete."),
-  editor: z.enum(["capcut", "opencut"]).describe("Which editor the project belongs to."),
+  editor: z.enum(["capcut", "opencut", "blender"]).describe("Which editor the project belongs to."),
   confirm: z.boolean().describe("Must be true. Refuses otherwise — destructive ops require explicit opt-in."),
   dryRun: z.boolean().default(true).describe("When true, no files are removed."),
 });
@@ -88,16 +110,9 @@ export const projectTools: Tool[] = [
     inputSchema: createProjectSchema,
     run: async (raw) => {
       const input = createProjectSchema.parse(raw);
-      const targetPath =
-        input.editor === "capcut"
-          ? `${capcutDraftFolder("PENDING")}` // replaced below with real id
-          : opencutProjectPath("PENDING");
       // For dry-run, we still want to choose a real id and report the path the user can expect.
-      const provisionalId = uid(input.editor === "capcut" ? "draft_" : "proj_");
-      const realTargetPath =
-        input.editor === "capcut"
-          ? `${capcutDraftFolder(provisionalId)}/draft_content.json`
-          : opencutProjectPath(provisionalId);
+      const provisionalId = uid(uidPrefixFor(input.editor));
+      const realTargetPath = projectPathFor(input.editor, provisionalId);
       const description = `Create ${input.editor} project "${input.name}" (${input.width}x${input.height}@${input.fps}fps) at id ${provisionalId}`;
 
       if (input.dryRun) {
@@ -118,10 +133,7 @@ export const projectTools: Tool[] = [
         projectId: id,
         kind: input.editor,
         change: "draft-written",
-        filePath:
-          input.editor === "capcut"
-            ? `${capcutDraftFolder(id)}/draft_content.json`
-            : opencutProjectPath(id),
+        filePath: projectPathFor(input.editor, id),
       });
       return {
         ok: true,
@@ -213,13 +225,10 @@ export const projectTools: Tool[] = [
     inputSchema: duplicateProjectSchema,
     run: async (raw) => {
       const input = duplicateProjectSchema.parse(raw);
-      const sourcePath =
-        input.editor === "capcut"
-          ? `${capcutDraftFolder(input.id)}/draft_content.json`
-          : opencutProjectPath(input.id);
+      const sourcePath = projectPathFor(input.editor, input.id);
 
       // Defense-in-depth: assert source path stays inside the editor's root.
-      const sourceRoot = input.editor === "capcut" ? capcutDraftsRoot() : opencutProjectsRoot();
+      const sourceRoot = projectRootFor(input.editor);
       try {
         assertPathInside(sourcePath, sourceRoot, "duplicate source");
       } catch (err) {
@@ -245,11 +254,8 @@ export const projectTools: Tool[] = [
           error: "symlink-refused",
         } satisfies ToolResult;
       }
-      const newId = uid(input.editor === "capcut" ? "draft_" : "proj_");
-      const destPath =
-        input.editor === "capcut"
-          ? `${capcutDraftFolder(newId)}/draft_content.json`
-          : opencutProjectPath(newId);
+      const newId = uid(uidPrefixFor(input.editor));
+      const destPath = projectPathFor(input.editor, newId);
 
       // Assert destination is also inside the root (newId is server-generated
       // so this should always pass, but we check anyway).
@@ -299,6 +305,11 @@ export const projectTools: Tool[] = [
         const content = await readJson<Record<string, unknown>>(`${destFolder}/draft_content.json`);
         content.id = newId;
         await writeJson(`${destFolder}/draft_content.json`, content);
+      } else if (input.editor === "blender") {
+        // .blend is binary; the copy keeps its internal scene name.
+        // The new id is the filename, which is what list/open use.
+        await ensureDir(blenderProjectsRoot());
+        await fs.copyFile(sourcePath, destPath);
       } else {
         await ensureDir(opencutProjectPath(newId).replace(/[^/]+$/, ""));
         const content = await readJson<Record<string, unknown>>(sourcePath);
@@ -334,15 +345,14 @@ export const projectTools: Tool[] = [
           error: "missing-confirm",
         } satisfies ToolResult;
       }
-      const targetPath =
-        input.editor === "capcut" ? capcutDraftFolder(input.id) : opencutProjectPath(input.id);
+      const targetPath = projectPathFor(input.editor, input.id);
 
       // Defense-in-depth: assert the resolved path is inside the editor's root.
       // The ID validation in capcutDraftFolder/opencutProjectPath already
       // rejects `..`-style traversal, but we add an explicit containment
       // check before any destructive operation. This is belt-and-suspenders
       // for fs.rm(recursive: true, force: true).
-      const rootPath = input.editor === "capcut" ? capcutDraftsRoot() : opencutProjectsRoot();
+      const rootPath = projectRootFor(input.editor);
       try {
         assertPathInside(targetPath, rootPath, "delete target");
       } catch (err) {

@@ -19,7 +19,7 @@ import { withRetry, safeStat } from "../utils/fs.js";
 import { uid, sToUs, nowIso } from "../utils/id.js";
 import { assertValidProject } from "../safety/validator.js";
 import { assertPathInside, assertSafeExternalPath } from "../safety/path-guard.js";
-import { capcutDraftFolder, opencutProjectPath, opencutProjectsRoot, exportRoot } from "../utils/paths.js";
+import { capcutDraftFolder, opencutProjectPath, opencutProjectsRoot, blenderProjectPath, exportRoot } from "../utils/paths.js";
 import { DEFAULT_EXPORT_PROFILES, type EditorProject, type Material, type Clip, type TextOverlay, type Track } from "../adapters/types.js";
 import { writeTask, type RenderTask } from "./export.js";
 import { startRenderJob, type RenderJob } from "../render/backends.js";
@@ -62,7 +62,7 @@ const createVideoAudioSchema = z.object({
 
 const createVideoSchema = z.object({
   name: z.string().min(1).describe("Display name for the generated video."),
-  editor: z.enum(["capcut", "opencut"]).describe("Storage backend the generated timeline is written to."),
+  editor: z.enum(["capcut", "opencut", "blender"]).describe("Storage backend the generated timeline is written to."),
   engine: z.enum(["remotion", "hyperframes", "motion"]).default("remotion").describe("Generation engine the spec targets: Remotion (React composition), HyperFrames (HTML composition), or Motion (frame-stepping animation artifact)."),
   width: z.number().int().positive().default(1920).describe("Canvas width in px."),
   height: z.number().int().positive().default(1080).describe("Canvas height in px."),
@@ -104,8 +104,13 @@ function validateGenerationSpec(input: CreateVideoInput): string | null {
 
 /** Build a normalized EditorProject from a create_video generation spec. */
 function buildGeneratedProject(input: CreateVideoInput): EditorProject {
-  const id = uid(input.editor === "capcut" ? "draft_" : "proj_");
-  const filePath = input.editor === "capcut" ? `${capcutDraftFolder(id)}/draft_content.json` : opencutProjectPath(id);
+  const id = uid(input.editor === "capcut" ? "draft_" : input.editor === "blender" ? "blend_" : "proj_");
+  const filePath =
+    input.editor === "capcut"
+      ? `${capcutDraftFolder(id)}/draft_content.json`
+      : input.editor === "blender"
+        ? blenderProjectPath(id)
+        : opencutProjectPath(id);
 
   const materials: Material[] = [];
   const materialIdBySource = new Map<string, string>();
@@ -266,13 +271,13 @@ function buildHyperframesHtml(project: EditorProject, compositionId: string): st
 }
 
 function projectDirFor(project: EditorProject): string {
-  if (project.editor === "capcut") return path.dirname(project.filePath);
+  if (project.editor === "capcut" || project.editor === "blender") return path.dirname(project.filePath);
   return opencutProjectsRoot();
 }
 
 const renderProjectSchema = z.object({
   id: z.string().min(1).describe("Project id."),
-  engine: z.enum(["remotion", "hyperframes", "motion"]).default("hyperframes").describe("Render backend to use (motion renders via frame-stepping + ffmpeg, backed by Remotion)."),
+  engine: z.enum(["remotion", "hyperframes", "motion", "blender"]).default("hyperframes").describe("Render backend to use (motion renders via frame-stepping + ffmpeg; blender renders a saved .blend via `blender -b -a`)."),
   entry: z.string().optional().describe("Remotion entry file, e.g. 'src/index.ts'. Required for remotion renders."),
   compositionId: z.string().optional().describe("Remotion composition id. Defaults to the project name."),
   outputPath: z.string().optional().describe("Output MP4 path. Defaults to <exportRoot>/<projectName>.mp4."),
@@ -396,6 +401,13 @@ export const generationTools: Tool[] = [
     run: async (raw) => {
       const input = renderProjectSchema.parse(raw);
       const project = facade.getOpenProject(input.id);
+      if (input.engine === "blender" && project.editor !== "blender") {
+        return {
+          ok: false,
+          summary: `Engine "blender" renders .blend files, but project "${project.name}" is a ${project.editor} project. Open it with editor="blender" first.`,
+          error: "engine-project-mismatch",
+        } satisfies ToolResult;
+      }
       const profile = DEFAULT_EXPORT_PROFILES["1080p-30"];
       const outPath = input.outputPath ? path.resolve(input.outputPath) : path.resolve(path.join(exportRoot(), `${project.name}.${profile.format}`));
       try {
@@ -437,6 +449,7 @@ export const generationTools: Tool[] = [
         entry: input.entry,
         compositionId: input.compositionId,
         outputPath: outPath,
+        blendPath: input.engine === "blender" ? project.filePath : undefined,
         cwd: input.engine === "hyperframes" || input.engine === "motion" ? projectDirFor(project) : undefined,
       };
       const { promise } = startRenderJob(job);

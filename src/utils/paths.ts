@@ -67,6 +67,20 @@ export function opencutProjectPath(projectId: string): string {
   return joinPath(opencutProjectsRoot(), `${projectId}.json`);
 }
 
+/** Resolve Blender projects root (env-overridable). Holds .blend files. */
+export function blenderProjectsRoot(): string {
+  if (process.env.MCP_VIDEO_BLENDER_DIR) {
+    return normalize(process.env.MCP_VIDEO_BLENDER_DIR);
+  }
+  return normalize(joinPath(os.homedir(), "Videos", "blender-projects"));
+}
+
+/** Resolve one Blender project path. Validates the id against path traversal. */
+export function blenderProjectPath(projectId: string): string {
+  assertSafeProjectId(projectId, "projectId");
+  return joinPath(blenderProjectsRoot(), `${projectId}.blend`);
+}
+
 /** Resolve the backups root used by the safety layer. */
 export function backupsRoot(): string {
   if (process.env.MCP_VIDEO_BACKUP_DIR) {

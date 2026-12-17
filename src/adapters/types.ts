@@ -8,7 +8,7 @@
  */
 
 /** Supported editor backends. */
-export type EditorKind = "capcut" | "opencut";
+export type EditorKind = "capcut" | "opencut" | "blender";
 
 /** A single video/audio/image material referenced by one or more clips. */
 export interface Material {
@@ -178,7 +178,7 @@ export interface RenderProgressEvent {
 /** A project-changed event payload emitted via MCP notifications. */
 export interface ProjectChangedEvent {
   projectId: string;
-  kind: "capcut" | "opencut";
+  kind: "capcut" | "opencut" | "blender";
   /** What changed. */
   change: "draft-written" | "opened" | "closed" | "saved" | "external";
   /** Path to the affected file. */

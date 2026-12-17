@@ -2,26 +2,26 @@
 
 [![CI](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/actions/workflows/ci.yml)
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI coding assistants edit videos in **CapCut** and **OpenCut**.
+A [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI coding assistants edit videos in **CapCut**, **OpenCut**, and **Blender** (live Video Sequencer bridge).
 
 Connects to **Cursor**, **Claude Desktop**, **Codex CLI**, **Antigravity**, **OpenCode**, **KiloCode**, **Qwen Code**, and **ZCode CLI** over stdio.
 
 ## What it does
 
-| Capability | Tools | CapCut | OpenCut |
-| --- | --- | --- | --- |
-| Project management | `list_projects`, `create_project`, `open_project`, `close_project`, `save_project`, `duplicate_project`, `delete_project` | ✅ | ✅ |
-| Timeline & clips | `add_track`, `remove_track`, `add_clip`, `add_video_clip`, `split_clip`, `trim_clip`, `move_clip`, `delete_clip`, `set_clip_speed`, `set_track_volume`, `set_track_visibility` | ✅ | ✅ |
-| Text & captions | `add_text`, `update_text`, `delete_text`, `set_text_style`, `set_text_position` | ✅ | ✅ |
-| Transitions / effects | `add_transition`, `remove_transition`, `add_filter`, `add_effect`, `remove_effect`, `add_sticker`, `add_animation` | ✅ | ✅ |
-| Audio | `add_audio_clip`, `adjust_volume`, `adjust_track_volume`, `fade_in`, `fade_out`, `split_audio`, `denoise` | ✅ | ✅ |
-| Export & render | `list_export_profiles`, `set_export_params`, `export_project`, `get_render_status`, `list_render_tasks` | ✅ | ✅ |
-| Generation & rendering | `create_video`, `render_project` | ✅ | ✅ |
-| Shot library | `list_shots`, `get_shot` | ✅ | ✅ |
-| Voice synthesis | `generate_voice` | ✅ | ✅ |
-| Effects catalog | `list_effects`, `get_effect`, `apply_face_effect` | ✅ | ✅ |
-| Timeline exchange (beta) | `export_timeline_xml` | ⚠️ | ⚠️ |
-| Inspect / query | `get_project_state`, `get_timeline`, `get_clips`, `get_track_info`, `get_materials`, `get_texts`, `get_effects`, `get_open_project_ids` | ✅ | ✅ |
+| Capability | Tools | CapCut | OpenCut | Blender |
+| --- | --- | --- | --- | --- |
+| Project management | `list_projects`, `create_project`, `open_project`, `close_project`, `save_project`, `duplicate_project`, `delete_project` | ✅ | ✅ | ✅ |
+| Timeline & clips | `add_track`, `remove_track`, `add_clip`, `add_video_clip`, `split_clip`, `trim_clip`, `move_clip`, `delete_clip`, `set_clip_speed`, `set_track_volume`, `set_track_visibility` | ✅ | ✅ | ✅ |
+| Text & captions | `add_text`, `update_text`, `delete_text`, `set_text_style`, `set_text_position` | ✅ | ✅ | ✅ |
+| Transitions / effects | `add_transition`, `remove_transition`, `add_filter`, `add_effect`, `remove_effect`, `add_sticker`, `add_animation` | ✅ | ✅ | ✅ |
+| Audio | `add_audio_clip`, `adjust_volume`, `adjust_track_volume`, `fade_in`, `fade_out`, `split_audio`, `denoise` | ✅ | ✅ | ✅ |
+| Export & render | `list_export_profiles`, `set_export_params`, `export_project`, `get_render_status`, `list_render_tasks` | ✅ | ✅ | ✅ |
+| Generation & rendering | `create_video`, `render_project` | ✅ | ✅ | ✅ (`blender` engine renders headless) |
+| Shot library | `list_shots`, `get_shot` | ✅ | ✅ | ✅ |
+| Voice synthesis | `generate_voice` | ✅ | ✅ | ✅ |
+| Effects catalog | `list_effects`, `get_effect`, `apply_face_effect` | ✅ | ✅ | ✅ |
+| Timeline exchange (beta) | `export_timeline_xml` | ⚠️ | ⚠️ | ⚠️ |
+| Inspect / query | `get_project_state`, `get_timeline`, `get_clips`, `get_track_info`, `get_materials`, `get_texts`, `get_effects`, `get_open_project_ids` | ✅ | ✅ | ✅ (duration reported as 0) |
 
 **59 tools total**, all of which honor `dryRun: true` by default (the safe setting).
 
@@ -32,11 +32,25 @@ Connects to **Cursor**, **Claude Desktop**, **Codex CLI**, **Antigravity**, **Op
 | [Getting Started](./docs/GETTING-STARTED.md) | Install on Windows or Unix, both installers, manual registration for all 8 clients, the runtime contract, env vars, troubleshooting. **Start here.** |
 | [Client Setup](./docs/CLIENT_SETUP.md) | Per-client reference: config paths, exact file formats (JSON / JSONC / TOML), verification commands. |
 | [Tool Reference](./docs/TOOLS.md) | All 59 tools with arguments, returns, and notes on what is experimental. |
+| [Blender backend](./docs/BLENDER.md) | Live Blender VSE bridge: requirements, socket config, write-back script, strip mapping, known limits. |
 | [Architecture](./docs/ARCHITECTURE.md) | Read/write data flow, the normalized `EditorProject` shape, vendor-field preservation, safety guarantees, verification. |
 | [Security](./docs/SECURITY.md) | Threat model, path guards, the refusal matrix, resolved findings, residual risks. |
 | [Changelog](./CHANGELOG.md) | What changed in each version, including the honest notes on what is untested. |
 
 ## What's new
+
+### 1.3.0 — Blender backend
+
+Still **59 tools** — Blender is a third adapter, not a new toolset.
+
+| Area | Change |
+| --- | --- |
+| Editors | New `editor: "blender"` alongside `capcut` and `opencut` — all project, timeline, text, audio and inspect tools work against Blender projects |
+| Bridge | Talks to the **live Blender GUI** through the Blender MCP addon socket (`BLENDER_HOST`/`BLENDER_PORT`, default `127.0.0.1:9876`) — same addon the OpenCode `blender` MCP server uses |
+| Write path | `.blend` is binary with no safe external writer, so `save_project` executes a generated Python script inside Blender that rebuilds the Video Sequencer and calls `save_as_mainfile`; the pre-write file backup still happens |
+| Render | New `blender` engine for `render_project`: spawns `blender -b <file>.blend -o <output> -a` (`MCP_VIDEO_BLENDER_BIN` overrides the binary) |
+| Storage | Projects under `MCP_VIDEO_BLENDER_DIR` (default `~/Videos/blender-projects/`), id = filename stem, prefix `blend_` |
+| Docs | New [`docs/BLENDER.md`](./docs/BLENDER.md): requirements, mapping table, known limits |
 
 ### 1.2.0 — write path, typing, onboarding
 
@@ -62,7 +76,7 @@ No new tools (still **59**). This release makes saves cheaper and types honest.
 | New clients | — | Qwen Code and ZCode CLI configs added (`configs/qwen-config.json`, `configs/zcode-config.json`) |
 | Premiere + Filmora export — **BETA, untested in-app** | `export_timeline_xml` | Writes FCP7 XML (xmeml v4), the exchange format Adobe Premiere and Wondershare Filmora both document. Nobody on this project owns either app, so a real import has never been run — treat it as experimental until someone confirms it in Premiere/Filmora |
 
-Editor support is unchanged: **CapCut and OpenCut only**. Filmora and Adobe Premiere are not supported — see [Limitations & notes](#limitations--notes).
+Editor support: **CapCut, OpenCut and Blender (live bridge)**. Filmora and Adobe Premiere are not supported — see [Limitations & notes](#limitations--notes).
 
 ## How it works
 
@@ -88,7 +102,7 @@ Editor support is unchanged: **CapCut and OpenCut only**. Filmora and Adobe Prem
    draft_content.json
 ```
 
-The server normalizes both CapCut drafts and OpenCut projects into a single `EditorProject` shape, mutates it in memory, and writes back via the editor-specific adapter. Unknown vendor fields round-trip through `raw` so nothing is lost on save.
+The server normalizes CapCut drafts, OpenCut projects, and Blender VSE dumps into a single `EditorProject` shape, mutates it in memory, and writes back via the editor-specific adapter (for Blender, a Python script executed in the live GUI). Unknown vendor fields round-trip through `raw` so nothing is lost on save.
 
 ## Safety rails
 
@@ -159,8 +173,22 @@ Override default locations if you keep your projects elsewhere.
 | `MCP_VIDEO_EXPORT_DIR` | `%USERPROFILE%\Videos\mcp-video-editor` | Where renders + task JSONs are written |
 | `MCP_VIDEO_CACHE_DIR` | `%USERPROFILE%\.mcp-video-editor\cache` | Dry-run preview snapshots |
 | `OPENCUT_PROJECTS_DIR` | `%USERPROFILE%\Documents\OpenCut\projects` | OpenCut project root |
+| `MCP_VIDEO_BLENDER_DIR` | `~/Videos/blender-projects` | Blender `.blend` project root |
+| `MCP_VIDEO_BLENDER_BIN` | `blender` | Blender binary used by the `blender` render engine |
+| `BLENDER_HOST` / `BLENDER_PORT` | `127.0.0.1` / `9876` | Blender MCP addon socket for the live bridge |
 | `OPENAI_API_KEY` | — | Required by `generate_voice` with `provider: "openai"` |
 | `ELEVENLABS_API_KEY` | — | Required by `generate_voice` with `provider: "elevenlabs"` |
+
+## Sample output
+
+Two Blender-made samples live in [`samples/`](./samples) — both produced by the `blender` engine path (EEVEE, 1800 frames @ 30 fps, 1080×1920):
+
+| File | What it is |
+| --- | --- |
+| [`samples/final_mcp_tutorial_60s.mp4`](./samples/final_mcp_tutorial_60s.mp4) | Finished 60 s mcp-video-editor tutorial — final export (42 MB) |
+| [`samples/master_raw_blender_render.mp4`](./samples/master_raw_blender_render.mp4) | Raw Blender VSE render straight out of `blender -b -a`, before post (30 MB) |
+
+Build script: `blender -b --factory-startup -P build_tutorial.py` (EEVEE; Cycles 64sp was ~35 s/frame on the build machine).
 
 ## Sample conversation
 
@@ -193,7 +221,7 @@ mcp-video-editor/
 │   │   ├── effects.ts           # transitions, filters, effects, stickers, animations, effect catalog
 │   │   ├── audio.ts             # audio clips, fade in/out, denoise
 │   │   ├── export.ts            # export profiles, render queue, status polling
-│   │   ├── generation.ts        # create_video, render_project (Remotion / HyperFrames / motion)
+│   │   ├── generation.ts        # create_video, render_project (Remotion / HyperFrames / motion / blender)
 │   │   ├── shots.ts             # motion shot library
 │   │   ├── voice.ts             # generate_voice (OpenAI / ElevenLabs TTS)
 │   │   ├── exchange.ts          # export_timeline_xml (Premiere / Filmora)
@@ -211,6 +239,8 @@ mcp-video-editor/
 │   │   ├── types.ts             # EditorProject normalized shape
 │   │   ├── capcut.ts            # CapCut draft_content.json reader/writer
 │   │   ├── opencut.ts           # OpenCut project JSON reader/writer
+│   │   ├── blender.ts           # Blender VSE dump + Python write-back script builder
+│   │   ├── blender-client.ts    # Socket client to the Blender MCP addon
 │   │   └── facade.ts            # Unified open/save/list/create
 │   ├── safety/
 │   │   ├── backup.ts            # Pre-write file backups
@@ -255,15 +285,16 @@ echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":
   | node dist/index.js
 ```
 
-You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor", version: "1.1.0" }`.
+You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor", version: "1.3.0" }`.
 
 ## Limitations & notes
 
 - **CapCut has no official API.** This server reads/writes CapCut's `draft_content.json` directly. CapCut must be **closed** (or at least not actively editing the same draft) when you call `save_project` with `dryRun: false`, otherwise the file may be locked — the server retries 3× on `EBUSY` but may still fail.
 - **CapCut version drift.** CapCut changes its draft schema across versions. The adapter preserves unknown fields via `raw` at both the document root and per track/clip/material/text/effect node, so round-tripping older drafts is generally safe — but a field CapCut adds that lands outside a node we recognize still has no home, and a version that renames existing fields outright will read as missing data.
 - **OpenCut schema.** OpenCut's project format is still evolving. The adapter tolerates both flat `tracks` and nested `timeline.tracks` shapes; the writer always emits the flat form (OpenCut ≥ 0.5).
+- **Blender needs the live GUI.** The bridge talks to the Blender MCP addon socket, which refuses to serve in `blender -b` background mode — so editing requires Blender open with the addon running. `open_project` replaces the scene in the GUI (the current file is saved first if it has a path); unsaved work in a never-saved scene would be lost. `save_project` rebuilds the sequencer from scratch, so Blender-side edits without a normalized equivalent (retiming keys, effect stacks beyond volume/mute) survive only as `raw` metadata, not as live strips. Strip modifiers and clip speed are read but not re-applied on write. `list_projects` reports duration `0`. See [`docs/BLENDER.md`](./docs/BLENDER.md).
 - **Export is not actually rendering.** `export_project` records a queued request and emits a queued `renderProgress` notification, but no renderer is connected and no video file is created. `render_project` is the backend-driven render path that spawns a real renderer (`npx remotion render` or `npx hyperframes render`; the `motion` engine renders through Remotion's frame-stepping plus ffmpeg). A future backend must integrate with CapCut or OpenCut before export tasks can advance beyond queued.
-- **CapCut and OpenCut are the only editors this server reads and writes. Premiere and Filmora are NOT supported yet — the export is beta.** `export_timeline_xml` produces FCP7 XML, the format both editors document, but a real import has never been tested because we do not have Premiere or Filmora installed. Output is XML-valid and unit-tested; whether Premiere/Filmora swallow it is unconfirmed. Do not rely on it for paid work until that is verified.
+- **CapCut and OpenCut are the editors this server reads and writes natively; Blender goes through the live GUI bridge. Premiere and Filmora are NOT supported yet — the export is beta.** `export_timeline_xml` produces FCP7 XML, the format both editors document, but a real import has never been tested because we do not have Premiere or Filmora installed. Output is XML-valid and unit-tested; whether Premiere/Filmora swallow it is unconfirmed. Do not rely on it for paid work until that is verified.
 - **Native Premiere/Filmora support does not exist.** Premiere has no editable project file (it needs a running app plus a UXP/CEP plugin bridge) and Filmora's `.wfp` is undocumented. Both are separate architecture, not an adapter tweak.
 - **xmeml drops things.** Text overlays, stickers, generic effects, transitions and speed ramps do not survive the exchange format; `export_timeline_xml` lists exactly what it skipped in its warnings. Audio is exported at 48 kHz with clip volume mapped to an Audio Levels filter.
 - **`generate_voice` needs credentials and network.** It calls OpenAI or ElevenLabs directly; with `dryRun: true` (the default) nothing is synthesized.
@@ -272,7 +303,12 @@ You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor",
 
 ## Changelog
 
-See [CHANGELOG.md](./CHANGELOG.md) for what changed in each release (current: 1.1.0 — 59 tools, effects catalog, voice synthesis, motion engine, beta Premiere/Filmora export).
+See [CHANGELOG.md](./CHANGELOG.md) for what changed in each release (current: 1.3.0 — Blender backend, live VSE bridge, `blender` render engine).
+
+## Contributors
+
+- [AISEO-VirtualabDigital](https://github.com/AISEO-VirtualabDigital) — project owner, v1.0.0–1.2.0
+- [OpenCode](https://opencode.ai) — AI coding agent (Blender backend, v1.3.0)
 
 ## License
 

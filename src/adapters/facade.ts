@@ -9,6 +9,8 @@
 import type { EditorProject, EditorKind } from "./types.js";
 import * as capcut from "./capcut.js";
 import * as opencut from "./opencut.js";
+import * as blender from "./blender.js";
+import { executeBlenderCode } from "./blender-client.js";
 import { serializeJson, writeSerialized } from "../utils/fs.js";
 
 /** In-memory cache of currently-open projects keyed by project id. */
@@ -20,7 +22,11 @@ export async function openProject(
   editor: EditorKind,
 ): Promise<EditorProject> {
   const project =
-    editor === "capcut" ? await capcut.readCapcutDraft(id) : await opencut.readOpencutProject(id);
+    editor === "capcut"
+      ? await capcut.readCapcutDraft(id)
+      : editor === "blender"
+        ? await blender.readBlenderProject(id)
+        : await opencut.readOpencutProject(id);
   openProjects.set(id, project);
   return project;
 }
@@ -44,9 +50,11 @@ export async function saveProject(project: EditorProject): Promise<void> {
  * Validates first, so a broken project can never reach the disk.
  */
 export function buildVendorDocument(project: EditorProject): unknown {
-  return project.editor === "capcut"
-    ? capcut.buildCapcutDraft(project)
-    : opencut.buildOpencutProject(project);
+  if (project.editor === "capcut") return capcut.buildCapcutDraft(project);
+  // Blender has no JSON document: the "vendor payload" is the Python
+  // write-back script executed inside the live Blender instance.
+  if (project.editor === "blender") return blender.buildBlenderScript(project);
+  return opencut.buildOpencutProject(project);
 }
 
 /**
@@ -57,7 +65,10 @@ export function buildVendorDocument(project: EditorProject): unknown {
  * `saveProjectSerialized` — a retry loop must never re-serialize.
  */
 export function serializeProject(project: EditorProject): string {
-  return serializeJson(buildVendorDocument(project));
+  const doc = buildVendorDocument(project);
+  // Blender's vendor document is already a Python script string;
+  // JSON-encoding it would turn the payload into a no-op string literal.
+  return typeof doc === "string" ? doc : serializeJson(doc);
 }
 
 /**
@@ -67,7 +78,17 @@ export function serializeProject(project: EditorProject): string {
  * while the expensive serialization happens once.
  */
 export async function saveProjectSerialized(project: EditorProject, payload: string): Promise<void> {
-  await writeSerialized(project.filePath, payload);
+  if (project.editor === "blender") {
+    // Payload is a Python script: run it in the live Blender, which
+    // rebuilds the VSE and saves the .blend file itself.
+    const out = await executeBlenderCode(payload);
+    const failed = out.split("\n").filter((l) => l.startsWith("strip failed"));
+    if (failed.length > 0) {
+      throw new Error(`Blender write-back partially failed:\n${failed.join("\n")}`);
+    }
+  } else {
+    await writeSerialized(project.filePath, payload);
+  }
   openProjects.set(project.id, project);
 }
 
@@ -82,7 +103,12 @@ export async function createProject(
   editor: EditorKind,
   opts?: { width?: number; height?: number; fps?: number },
 ): Promise<string> {
-  const id = editor === "capcut" ? await capcut.createCapcutDraft(name, opts) : await opencut.createOpencutProject(name, opts);
+  const id =
+    editor === "capcut"
+      ? await capcut.createCapcutDraft(name, opts)
+      : editor === "blender"
+        ? await blender.createBlenderProject(name, opts)
+        : await opencut.createOpencutProject(name, opts);
   return id;
 }
 
@@ -99,6 +125,9 @@ export async function listProjects(
       updatedAt: d.updatedAt,
       filePath: `${d.folder}/draft_content.json`,
     }));
+  }
+  if (editor === "blender") {
+    return blender.listBlenderProjects();
   }
   return opencut.listOpencutProjects();
 }

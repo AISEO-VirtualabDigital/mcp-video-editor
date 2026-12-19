@@ -359,7 +359,7 @@ echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":
   | node dist/index.js
 ```
 
-You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor", version: "1.3.0" }`.
+You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor", version: "2.0.0" }`.
 
 ## Verified render path, Kaggle offload & publishing (2026-12-19)
 
@@ -387,7 +387,7 @@ You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor",
 
 ## Changelog
 
-See [CHANGELOG.md](./CHANGELOG.md) for what changed in each release (current: 1.3.0 — Blender backend, live VSE bridge, `blender` render engine).
+See [CHANGELOG.md](./CHANGELOG.md) for what changed in each release (current: 2.0.0 — verified Remotion render, blink-scan gate, samples, Kaggle offload, publish scaffold).
 
 ## Contributors
 

@@ -1,8 +1,30 @@
-# mcp-video-editor
+<div align="center">
+
+# 🎬 mcp-video-editor
+
+**Your AI agent gets a video timeline.**
+59 MCP tools to edit in CapCut, OpenCut & Blender — dry-run safe by default.
 
 [![CI](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/actions/workflows/ci.yml)
+![Tools](https://img.shields.io/badge/MCP_tools-59-092742)
+![Editors](https://img.shields.io/badge/editors-CapCut_·_OpenCut_·_Blender-D7E600)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Node](https://img.shields.io/badge/node-%E2%89%A518-green)
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI coding assistants edit videos in **CapCut**, **OpenCut**, and **Blender** (live Video Sequencer bridge).
+[Getting Started](./docs/GETTING-STARTED.md) · [Samples](./samples/README.md) · [Tool Reference](./docs/TOOLS.md) · [Kaggle Offload](./kaggle/README.md) · [Publish Design](./PUBLISH-MODULE-DESIGN.md)
+
+</div>
+
+## Contents
+
+- [What it does](#what-it-does)
+- [Architecture](#architecture)
+- [Samples](#samples)
+- [Documentation](#documentation)
+- [Verified render path, Kaggle offload & publishing](#verified-render-path-kaggle-offload--publishing-2026-12-19)
+- [Limitations & notes](#limitations--notes)
+- [License](#license)
+
 
 Connects to **Cursor**, **Claude Desktop**, **Codex CLI**, **Antigravity**, **OpenCode**, **KiloCode**, **Qwen Code**, and **ZCode CLI** over stdio.
 
@@ -24,6 +46,28 @@ Connects to **Cursor**, **Claude Desktop**, **Codex CLI**, **Antigravity**, **Op
 | Inspect / query | `get_project_state`, `get_timeline`, `get_clips`, `get_track_info`, `get_materials`, `get_texts`, `get_effects`, `get_open_project_ids` | ✅ | ✅ | ✅ (duration reported as 0) |
 
 **59 tools total**, all of which honor `dryRun: true` by default (the safe setting).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[AI agent<br/>Cursor · Claude · Codex · KiloCode] -->|MCP stdio, dry-run default| B[mcp-video-editor<br/>59 tools]
+    B --> C[CapCut<br/>draft_content.json]
+    B --> D[OpenCut<br/>project JSON]
+    B --> E[Blender<br/>live VSE bridge]
+    B --> F[render_project<br/>Remotion · Blender -b · ffmpeg]
+    F --> G[MP4<br/>blink-scan verified]
+    B -.->|batch manifest| H[Kaggle offload<br/>explainer · Blender · ffmpeg]
+    B -.->|approval-gated scaffold| I[Publish<br/>YouTube · TikTok · FB · IG · Threads · LinkedIn]
+```
+
+## Samples
+
+Real outputs, reproducible from committed scene source — see
+[`samples/README.md`](./samples/README.md): 3:59 SEO explainer, 3:52 setup
+tutorial, 9:16 shorts, 15s Remotion brand intro. Every sample passed decode,
+ffprobe, poster-frame and luminance blink-scan checks before delivery.
+
 
 ## Documentation
 
@@ -286,6 +330,16 @@ echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":
 ```
 
 You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor", version: "1.3.0" }`.
+
+## Verified render path, Kaggle offload & publishing (2026-12-19)
+
+- **Remotion render verified end-to-end** through `render_project`: engine package name, entry file, project-root cwd, `--concurrency=1` default (parallel headless-Chromium tabs can bake single-frame tiled-background "blink" frames; raise via `MCP_VIDEO_REMOTION_CONCURRENCY` only on a proven setup and re-run a luminance blink scan), optional `MCP_VIDEO_CHROME_PATH` to reuse an existing Chromium. Quality over speed: longer render beats a corrupted-looking video.
+- **Explainer samples proven**: coded-motion explainer scenes with voiceover + burned captions (15s shorts, 3:59 SEO fundamentals, 3:52 non-technical setup tutorial) rendered via headless Chromium + ffmpeg, timelines built through this editor's tools. Merge tools (`explainer_render`, avatar jobs) are proposed, not yet in the 59 tools.
+- **Kaggle offload**: [`kaggle/`](./kaggle/README.md) batch job runner (manifest + assets in, MP4 out) for explainer/Blender/ffmpeg renders. Kaggle is a batch runner, not a persistent MCP server; CapCut GUI and live bridges stay local.
+- **Publish module (scaffold/design)**: [`PUBLISH-MODULE-DESIGN.md`](./PUBLISH-MODULE-DESIGN.md) — parallel posting design for YouTube/TikTok/Facebook/Instagram/Threads/LinkedIn with dry-run default and per-platform approval gate. Nothing is connected or posted by default; Reddit/Quora are manual-first.
+- **Bring your own keys/license**: voice providers are BYOK (OpenAI/ElevenLabs). Remotion is optional — if you use the Remotion feature, bring your own Remotion license for your team size; the core editor is open source and the default coded-motion + ffmpeg pipeline is license-free.
+- **Honest limits**: `export_project` is a queued stub (use `render_project`); HyperFrames engine untested and `create_video` scaffolds HyperFrames HTML while `motion` maps to Remotion; CapCut/Blender bridges are GUI-bound; LongCat avatar is remote-GPU only, not bundled and not local on small GPUs. Smoke results: [`SMOKE-TEST-REPORT.md`](./SMOKE-TEST-REPORT.md).
+
 
 ## Limitations & notes
 

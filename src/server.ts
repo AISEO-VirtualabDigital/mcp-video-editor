@@ -18,7 +18,7 @@ import { truncateForToolResult } from "./safety/dry-run.js";
 import { isRecord } from "./adapters/raw.js";
 
 const SERVER_NAME = "mcp-video-editor";
-const SERVER_VERSION = "1.3.0";
+const SERVER_VERSION = "2.0.0";
 
 export interface ServerContext {
   mcp: McpServer;

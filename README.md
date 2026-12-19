@@ -395,10 +395,9 @@ You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor",
 
 See [CHANGELOG.md](./CHANGELOG.md) for what changed in each release (current: 2.0.1 — AGPL-3.0 license, no external contributors; 2.0.0 verified Remotion render, blink-scan gate, samples, Kaggle offload, publish scaffold).
 
-## Contributors
+## Ownership
 
-- [AISEO-VirtualabDigital](https://github.com/AISEO-VirtualabDigital) — project owner, v1.0.0–1.2.0
-- [OpenCode](https://opencode.ai) — AI coding agent (Blender backend, v1.3.0)
+- [AISEO-VirtualabDigital](https://github.com/AISEO-VirtualabDigital) — sole project owner. AI coding agents work under the owner's direction only. **No external contributors are accepted** — see [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## License
 

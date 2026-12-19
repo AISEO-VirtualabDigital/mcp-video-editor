@@ -5,6 +5,12 @@
 **Your AI agent gets a video timeline.**
 59 MCP tools to edit in CapCut, OpenCut & Blender — dry-run safe by default.
 
+> ## ⛔ I DON'T ACCEPT ANY CONTRIBUTORS
+>
+> **Due to massive hacking / security issues, this project does NOT accept external contributions or pull requests.** PRs will be closed without review. Bug reports via Issues are welcome; code contributions are not.
+>
+> Forks are allowed **only under the AGPL-3.0 terms** below — if you modify it or run a modified version as a network service, you must publish your corresponding source code.
+
 [![CI](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/AISEO-VirtualabDigital/mcp-video-editor?style=flat&logo=github)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/AISEO-VirtualabDigital/mcp-video-editor?style=flat&logo=github)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/forks)
@@ -14,7 +20,7 @@
 [![Repo size](https://img.shields.io/github/repo-size/AISEO-VirtualabDigital/mcp-video-editor)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor)
 ![MCP tools](https://img.shields.io/badge/MCP_tools-59-092742)
 ![Editors](https://img.shields.io/badge/editors-CapCut_·_OpenCut_·_Blender-D7E600)
-![License](https://img.shields.io/badge/license-MIT-blue)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](./LICENSE)
 ![Node](https://img.shields.io/badge/node-%E2%89%A518-green)
 ![Dry-run safe](https://img.shields.io/badge/dry--run-safe_by_default-brightgreen)
 
@@ -36,7 +42,7 @@
 | **Explainer samples** | 4-min SEO fundamentals explainer, non-technical setup tutorial, 9:16 shorts/teaser — source in [`samples/`](./samples/README.md) |
 | **Kaggle offload** | Batch job runner for explainer/Blender/ffmpeg renders on free Kaggle GPU — see [`kaggle/`](./kaggle/README.md) |
 | **Publish scaffold** | Approval-gated parallel posting design (YouTube, Threads, LinkedIn, FB/IG; TikTok draft, Reddit/Quora manual) — scaffold, nothing auto-posts |
-| **BYOK / license** | Bring your own API keys for voice providers; Remotion is optional bring-your-own-license, core editor is MIT open source |
+| **BYOK / license** | Bring your own API keys for voice providers; Remotion is optional bring-your-own-license, core editor is AGPL-3.0-only open source |
 
 ### Sample output
 
@@ -359,7 +365,7 @@ echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":
   | node dist/index.js
 ```
 
-You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor", version: "2.0.0" }`.
+You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor", version: "2.0.1" }`.
 
 ## Verified render path, Kaggle offload & publishing (2026-12-19)
 
@@ -367,7 +373,7 @@ You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor",
 - **Explainer samples proven**: coded-motion explainer scenes with voiceover + burned captions (15s shorts, 3:59 SEO fundamentals, 3:52 non-technical setup tutorial) rendered via headless Chromium + ffmpeg, timelines built through this editor's tools. Merge tools (`explainer_render`, avatar jobs) are proposed, not yet in the 59 tools.
 - **Kaggle offload**: [`kaggle/`](./kaggle/README.md) batch job runner (manifest + assets in, MP4 out) for explainer/Blender/ffmpeg renders. Kaggle is a batch runner, not a persistent MCP server; CapCut GUI and live bridges stay local.
 - **Publish module (scaffold/design)**: [`PUBLISH-MODULE-DESIGN.md`](./PUBLISH-MODULE-DESIGN.md) — parallel posting design for YouTube/TikTok/Facebook/Instagram/Threads/LinkedIn with dry-run default and per-platform approval gate. Nothing is connected or posted by default; Reddit/Quora are manual-first.
-- **Bring your own keys/license**: voice providers are BYOK (OpenAI/ElevenLabs). Remotion is optional — if you use the Remotion feature, bring your own Remotion license for your team size; the core editor is open source and the default coded-motion + ffmpeg pipeline is license-free.
+- **Bring your own keys/license**: voice providers are BYOK (OpenAI/ElevenLabs). Remotion is optional — if you use the Remotion feature, bring your own Remotion license for your team size; the core editor is AGPL-3.0-only open source and the default coded-motion + ffmpeg pipeline needs no extra license fee.
 - **Honest limits**: `export_project` is a queued stub (use `render_project`); HyperFrames engine untested and `create_video` scaffolds HyperFrames HTML while `motion` maps to Remotion; CapCut/Blender bridges are GUI-bound; LongCat avatar is remote-GPU only, not bundled and not local on small GPUs. Smoke results: [`SMOKE-TEST-REPORT.md`](./SMOKE-TEST-REPORT.md).
 
 
@@ -387,7 +393,7 @@ You should see a JSON-RPC response with `serverInfo: { name: "mcp-video-editor",
 
 ## Changelog
 
-See [CHANGELOG.md](./CHANGELOG.md) for what changed in each release (current: 2.0.0 — verified Remotion render, blink-scan gate, samples, Kaggle offload, publish scaffold).
+See [CHANGELOG.md](./CHANGELOG.md) for what changed in each release (current: 2.0.1 — AGPL-3.0 license, no external contributors; 2.0.0 verified Remotion render, blink-scan gate, samples, Kaggle offload, publish scaffold).
 
 ## Contributors
 
@@ -396,4 +402,15 @@ See [CHANGELOG.md](./CHANGELOG.md) for what changed in each release (current: 2.
 
 ## License
 
-MIT
+**GNU Affero General Public License v3.0 only (AGPL-3.0-only)** — see [`LICENSE`](./LICENSE).
+
+Copyright (C) 2026 Joseph Rainer Miro / VirtuaLab Digital.
+
+What this means in plain words:
+
+- **Commercial use is allowed** under the AGPL terms — you may use, modify, and even charge for copies or support.
+- **Copyleft / network use:** if you distribute a modified version, **or let people interact with a modified version over a network** (hosted service, SaaS, API), you must offer those users the **complete corresponding source code** of your modified version under AGPL-3.0. No closed-source reselling, no hiding modifications behind a server.
+- **No external contributors:** due to massive hacking / security issues, pull requests and code contributions are not accepted (see notice at the top and [`CONTRIBUTING.md`](./CONTRIBUTING.md)). Forks must follow AGPL-3.0.
+- **Prior versions:** copies of v2.0.0 and earlier obtained under the MIT License remain MIT for those copies — the AGPL change applies from v2.0.1 onward and cannot revoke MIT rights already granted.
+- **Remotion is separate:** the optional Remotion render feature is bring-your-own-license — if you use it, carry your own Remotion license for your team size. The default coded-motion + ffmpeg pipeline needs no extra license fee.
+- **Third-party samples:** explainer sample scenes were inspired by / adapted with the MIT-licensed [doorlessai/explainer-video](https://github.com/doorlessai/explainer-video); MIT attribution for that upstream work is retained where applicable. Third-party dependencies keep their own licenses.

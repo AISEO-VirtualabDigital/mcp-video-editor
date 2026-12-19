@@ -3,6 +3,27 @@
 All notable changes to this project. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow semver.
 
+## [2.0.1] — 2026-12-19
+
+License + contribution-policy release. No tool changes; still 59 tools.
+
+### Changed
+
+- **License: MIT → AGPL-3.0-only.** The core editor is now licensed
+  under the GNU Affero General Public License v3.0 only (see
+  `LICENSE`). Commercial use remains allowed under AGPL terms, but
+  anyone distributing a modified version — or letting people interact
+  with a modified version over a network — must offer the complete
+  corresponding source code under AGPL-3.0. No closed-source
+  reselling. Copies of v2.0.0 and earlier obtained under MIT remain
+  MIT for those copies; AGPL applies from v2.0.1 onward.
+- **No external contributors.** Due to massive hacking / security
+  issues, pull requests and code contributions are not accepted
+  (README notice + `CONTRIBUTING.md`). Bug reports via Issues remain
+  welcome. Forks only under AGPL-3.0 terms.
+- Remotion remains optional bring-your-own-license; explainer sample
+  attribution to MIT-licensed doorlessai/explainer-video retained.
+
 ## [2.0.0] — 2026-12-19
 
 The verified-render release. Still **59 tools** — v2 is about renders

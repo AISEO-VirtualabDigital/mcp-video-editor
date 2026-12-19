@@ -6,14 +6,44 @@
 59 MCP tools to edit in CapCut, OpenCut & Blender — dry-run safe by default.
 
 [![CI](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/actions/workflows/ci.yml)
-![Tools](https://img.shields.io/badge/MCP_tools-59-092742)
+[![GitHub stars](https://img.shields.io/github/stars/AISEO-VirtualabDigital/mcp-video-editor?style=flat&logo=github)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/AISEO-VirtualabDigital/mcp-video-editor?style=flat&logo=github)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/forks)
+[![Last commit](https://img.shields.io/github/last-commit/AISEO-VirtualabDigital/mcp-video-editor)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/commits/main)
+[![Open issues](https://img.shields.io/github/issues/AISEO-VirtualabDigital/mcp-video-editor)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor/issues)
+[![Top language](https://img.shields.io/github/languages/top/AISEO-VirtualabDigital/mcp-video-editor)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor)
+[![Repo size](https://img.shields.io/github/repo-size/AISEO-VirtualabDigital/mcp-video-editor)](https://github.com/AISEO-VirtualabDigital/mcp-video-editor)
+![MCP tools](https://img.shields.io/badge/MCP_tools-59-092742)
 ![Editors](https://img.shields.io/badge/editors-CapCut_·_OpenCut_·_Blender-D7E600)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Node](https://img.shields.io/badge/node-%E2%89%A518-green)
+![Dry-run safe](https://img.shields.io/badge/dry--run-safe_by_default-brightgreen)
 
 [Getting Started](./docs/GETTING-STARTED.md) · [Samples](./samples/README.md) · [Tool Reference](./docs/TOOLS.md) · [Kaggle Offload](./kaggle/README.md) · [Publish Design](./PUBLISH-MODULE-DESIGN.md)
 
+![MCP Video Editor UX/UI — avatar + explainer studio prototype, dry-run timeline](./docs/assets/ux-ui.png)
+
+*UX/UI prototype: avatar panel, explainer preview with captions, multi-track timeline, inspector, render queue and MCP call log. Dry-run by default.*
+
 </div>
+
+## What's inside
+
+| Area | What's in it |
+| --- | --- |
+| **59 MCP tools** | Projects, timeline & clips, text/captions, transitions/effects, audio, export/render, generation, shot library, voice, effects catalog, timeline XML, inspect/query — all `dryRun: true` by default |
+| **Editors** | CapCut (`draft_content.json`), OpenCut (project JSON), Blender (live VSE bridge + headless `blender -b` render) |
+| **Render paths** | `render_project` via Remotion (verified, concurrency=1, blink-scan gate), Blender, coded-motion + ffmpeg (license-free default) |
+| **Explainer samples** | 4-min SEO fundamentals explainer, non-technical setup tutorial, 9:16 shorts/teaser — source in [`samples/`](./samples/README.md) |
+| **Kaggle offload** | Batch job runner for explainer/Blender/ffmpeg renders on free Kaggle GPU — see [`kaggle/`](./kaggle/README.md) |
+| **Publish scaffold** | Approval-gated parallel posting design (YouTube, Threads, LinkedIn, FB/IG; TikTok draft, Reddit/Quora manual) — scaffold, nothing auto-posts |
+| **BYOK / license** | Bring your own API keys for voice providers; Remotion is optional bring-your-own-license, core editor is MIT open source |
+
+### Sample output
+
+| SEO explainer (3:59, 16:9) | Remotion brand intro (15s) | Teaser (9:16) |
+| --- | --- | --- |
+| ![SEO fundamentals explainer](./docs/assets/sample-seo-explainer.jpg) | ![MadeForwardCo Remotion intro](./docs/assets/sample-remotion-intro.jpg) | ![SEO loop teaser 9:16](./docs/assets/sample-teaser-9x16.jpg) |
+| Coded avatar + motion graphics, voiceover, burned captions | M-arrow draw-on, kinetic motto, spring animation | Vertical cut for Shorts/Reels/TikTok |
 
 ## Contents
 

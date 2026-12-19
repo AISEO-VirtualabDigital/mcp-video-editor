@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#092742;color:#FEFFFA;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+#wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:8%}
+#kicker{color:#D7E600;font-size:3.2vmin;letter-spacing:.35em;font-weight:700}
+#head{font-size:8.5vmin;font-weight:800;line-height:1.05;margin:.3em 0}
+#body{font-size:4.2vmin;line-height:1.35;opacity:.92;max-width:22em}
+#bar{height:1.2vmin;background:#D7E600;width:0;margin-top:6vmin}
+</style></head><body><div id="wrap"><div id="kicker"></div><div id="head"></div><div id="body"></div><div id="bar"></div></div>
+<script>
+const SLIDES=[["HVAC EXPLAINER", "Why your AC short-cycles", "It turns on, cools a little, then stops. Again and again."], ["CAUSE 1", "Oversized system", "Too much cooling power reaches the thermostat before the room evens out."], ["CAUSE 2", "Dirty filter", "Restricted airflow makes coils freeze and safety switches trip."], ["FIX", "Check filter + sizing", "Start with airflow. Then have sizing verified before replacing parts."]]; const DUR=15; window.DUR=DUR;
+window.EXPLAINER_META={id:"hvac-short-cycle",title:"Why your AC short-cycles",duration:DUR};
+window.seekTo=function(t){
+ const per=DUR/SLIDES.length; let i=Math.min(SLIDES.length-1,Math.floor(t/per));
+ const local=(t-i*per)/per; const s=SLIDES[i];
+ document.getElementById('kicker').textContent=s[0];
+ document.getElementById('head').textContent=s[1];
+ document.getElementById('body').textContent=s[2];
+ const fade=Math.min(1,local*6,(1-local)*6+0.15);
+ document.getElementById('wrap').style.opacity=Math.max(0.15,fade);
+ document.getElementById('wrap').style.transform='translateY('+((1-Math.min(1,local*5))*30)+'px)';
+ document.getElementById('bar').style.width=(t/DUR*100)+'%';
+};
+window.seekTo(0); window.READY=true;
+</script></body></html>

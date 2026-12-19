@@ -46,9 +46,27 @@ const RENDER_TIMEOUT_MS = 30 * 60 * 1000;
 export function buildRemotionArgs(job: RenderJob): string[] {
   const entry = job.entry ?? "src/index.ts";
   const compositionId = job.compositionId ?? job.projectName;
-  const entryPath = path.resolve(process.cwd(), entry);
-  const cwd = path.dirname(entryPath);
-  return ["render", compositionId, job.outputPath];
+  const entryPath = path.resolve(job.cwd ?? process.cwd(), entry);
+  const args = ["render", entryPath, compositionId, job.outputPath];
+  // Default to a single render tab: parallel tabs in headless Chromium can
+  // screenshot frames before compositor tiles finish painting, producing
+  // single-frame tiled-background "blink" frames (seen 2026-12-19 in the
+  // MadeForward intro: 8 luminance-drop frames). Operators with a proven
+  // setup can raise it via MCP_VIDEO_REMOTION_CONCURRENCY.
+  const concurrency = process.env.MCP_VIDEO_REMOTION_CONCURRENCY ?? "1";
+  args.push(`--concurrency=${concurrency}`);
+  // Reuse an existing Chromium instead of Remotion downloading its own
+  // Chrome Headless Shell when the operator provides one.
+  const browser = process.env.MCP_VIDEO_CHROME_PATH;
+  if (browser) args.push(`--browser-executable=${browser}`);
+  return args;
+}
+
+/** Project root for a Remotion entry (parent of src/, else the entry dir). */
+export function remotionProjectRoot(job: RenderJob): string {
+  const entryPath = path.resolve(job.cwd ?? process.cwd(), job.entry ?? "src/index.ts");
+  const dir = path.dirname(entryPath);
+  return path.basename(dir) === "src" ? path.dirname(dir) : dir;
 }
 
 /** Build the CLI args for the HyperFrames renderer. */
@@ -76,8 +94,8 @@ export function startRenderJob(job: RenderJob): { promise: Promise<RenderJobResu
   } else {
     const backendEngine: RenderEngineKind = job.engine === "motion" ? "remotion" : job.engine;
     const args = backendEngine === "remotion" ? buildRemotionArgs(job) : buildHyperframesArgs();
-    const cwd = job.engine === "remotion" ? job.cwd ?? path.dirname(path.resolve(process.cwd(), job.entry ?? "src/index.ts")) : job.cwd ?? process.cwd();
-    proc = spawn("npx", args, { shell: true, stdio: ["ignore", "pipe", "pipe"], cwd });
+    const cwd = job.engine === "remotion" || job.engine === "motion" ? remotionProjectRoot(job) : job.cwd ?? process.cwd();
+    proc = spawn("npx", [backendEngine, ...args], { shell: true, stdio: ["ignore", "pipe", "pipe"], cwd });
   }
 
   const promise = new Promise<RenderJobResult>((resolve) => {
